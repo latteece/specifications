@@ -3,7 +3,7 @@
   author: ("lomination",),
 )
 
-#let heading-numbering = "1.1" 
+#let heading-numbering = "1.1"
 #set heading(numbering: heading-numbering)
 
 // ---------- SHOW RULES ---------- //
@@ -27,17 +27,17 @@
 }
 
 #show raw.where(lang: "pseudo"): it => {
-  show regex("\b(for +each|in|place|where|random)\b"): kw => text(
+  show regex("\b(for +each|in|place|where|random|and)\b"): kw => text(
     fill: rgb("#d73a49"),
     weight: "bold",
     kw,
   )
-  show regex("\b(new +run)\b"): kw => text(
+  show regex("\b(new +run|no +layer +copy)\b"): kw => text(
     fill: rgb("#834bd0"),
     weight: "bold",
     kw,
   )
-  show regex("\b(temporary +tile)\b"): kw => text(
+  show regex("\b(temporary +tile|eraser)\b"): kw => text(
     fill: rgb("#3a6cd7"),
     style: "italic",
     kw,
@@ -127,6 +127,9 @@
   stroke: luma(180),
   fill: (x, y) => if y == 0 { rgb("#e6e6e6") } else { rgb("#f6f6f6") },
 )
+
+#set table.cell(breakable: false)
+
 // ---------- FUNCTION DEFINITIONS ---------- //
 
 #let scala(code) = { raw(code, block: true, lang: "scala") }
@@ -159,7 +162,7 @@
     grid(
       columns: (1fr, 1fr),
       align: (left, right),
-      [ Latteece Language Documentation ],
+      [ Latteece Language Specification ],
       context {
         let current-page = here().page()
         let all-h1 = query(heading.where(depth: 1))
@@ -282,253 +285,578 @@ case class ProcessedPlace(
 )
 ```
 
+// for pattern in [ 'No', 'Yes' ]:
+//     for max_target in [ '1', '2', 'Any']:
+//         for condition in [ 'None', 'conjunction', 'disjunction' ]:
+//             for chance in [ 'None', 'Any' ]:
+//                 print(f"conditions(pattern: \"{pattern}\", max-target: \"{max_target}\", cond: \"{condition}\", chance: \"{chance}\"),")
+
+
 === Implementations
 
 #{
   show table.cell: set text(size: 10pt)
 
-  let conditions = (
-    tiles: (
-      single: [ Single target (no pattern) ],
-      double: [ At most 2 targets (no pattern) ],
-      single-pattern: [ Pattern with single target ],
-      double-pattern: [ Pattern with at most 2 target ],
-    ),
-    disjunction: (
-      no: [ No condition ],
-      single: [ Single conjunction ],
-    ),
-    chance: (
-      always: [ No chance ],
-    ),
-    no: "_",
-  )
+  let conditions(pattern: none, max-target: none, cond: none, chance: none) = {
+    table(
+      columns: (1fr, 1fr),
+      rows: (auto, auto, auto, auto),
+      align: (left + horizon, left + horizon),
+      fill: rgb("#f6f6f6"),
+      stroke: (x, y) => {
+        let tb = (:)
+        let rl = (:)
+        if y == 0 {
+          tb = (top: luma(180), bottom: 0.5pt + luma(180))
+        } else if y > 1 {
+          tb = (top: 0.5pt + luma(180), bottom: luma(180))
+        }
+        if x == 0 {
+          rl = (left: luma(180), right: 0.5pt + luma(180))
+        } else {
+          rl = (left: 0.5pt + luma(180), right: luma(180))
+        }
+        return tb + rl
+      },
+      [*Allow Pattern*], [ #pattern ],
+      [*Max Target \#*], [ #max-target ],
+      [*Condition*], [ #cond ],
+      [*Chance*], [ #chance ],
+    )
+  }
 
   table(
-    columns: (1.5fr, 1fr, 1fr, 1fr),
-    inset: 6pt,
+    columns: (2fr, 1fr),
+    inset: (6pt, 0pt),
     align: (horizon, center + horizon, center + horizon, center + horizon),
-    table.header(
-      table.cell(rowspan: 2, [*Best Approaches*]),
-      table.cell(colspan: 3, [*Conditions*]),
-      [*`tiles`*],
-      [*`disjunction`*],
-      [*`chance`*],
-    ),
+    table.header([*Approach*], [*Conditions*]),
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place tile
+      ```
     ],
-    conditions.tiles.single,
-    conditions.disjunction.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "1", cond: "None", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place tile random chance
+      ```
     ],
-    conditions.tiles.single,
-    conditions.disjunction.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "1", cond: "None", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place tile where condition
+      ```
     ],
-    conditions.tiles.single,
-    conditions.disjunction.single,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "1", cond: "Conjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place tile where condition random chance
+      ```
     ],
-    conditions.tiles.single,
-    conditions.disjunction.single,
-    conditions.no,
+    conditions(pattern: "No", max-target: "1", cond: "Conjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place tile where conjunction
+      ```
     ],
-    conditions.tiles.single,
-    conditions.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "1", cond: "Disjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      # May induce probability irregularities
+      for each conjunction in condition
+        place tile where conjunction random chance
+      ```
     ],
-    conditions.tiles.single,
-    conditions.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "1", cond: "Disjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place first tile
+      place second tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.disjunction.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "2", cond: "None", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile random chance
+      new run
+      place first tile where temporary tile
+      place second tile where temporary tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.disjunction.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "2", cond: "None", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile where condition
+      new run
+      place first tile where temporary tile
+      place second tile where temporary tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.disjunction.single,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "2", cond: "Conjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile where condition random chance
+      new run
+      place first tile where temporary tile
+      place second tile where temporary tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.disjunction.single,
-    conditions.no,
+    conditions(pattern: "No", max-target: "2", cond: "Conjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+      new run
+      place first tile where temporary tile
+      place second tile where temporary tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "2", cond: "Disjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+          random chance
+      new run
+      place first tile where temporary tile
+      place second tile where temporary tile random 50%
+      ```
     ],
-    conditions.tiles.double,
-    conditions.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "2", cond: "Disjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.disjunction.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "Any", cond: "None", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile random chance
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.disjunction.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "Any", cond: "None", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile
+        where condition
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.disjunction.single,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "Any", cond: "Conjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      place temporary tile
+        where condition
+        random chance
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.disjunction.single,
-    conditions.no,
+    conditions(pattern: "No", max-target: "Any", cond: "Conjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.no,
-    conditions.chance.always,
+    conditions(pattern: "No", max-target: "Any", cond: "Disjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+          random chance
+      new run
+      for each tile and local chance in targets
+        place tile
+          where temporary tile
+          random local chance
+        new run
+      # The last new run is not necessary and shoud be avoided
+      ```
     ],
-    conditions.tiles.single-pattern,
-    conditions.no,
-    conditions.no,
+    conditions(pattern: "No", max-target: "Any", cond: "Disjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.disjunction.no,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "1", cond: "None", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+        random chance
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.disjunction.no,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "1", cond: "None", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where condition
+          and enough space
+          and no overlaps
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.disjunction.single,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "1", cond: "Conjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where condition
+          and enough space
+          and no overlaps
+        random chance
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.disjunction.single,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "1", cond: "Conjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.no,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "1", cond: "Disjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      place eraser
+        where temporary tile
+        random 1 - chance
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.tiles.double-pattern,
-    conditions.no,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "1", cond: "Disjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+      new run
+      for each targets and pos in pattern
+        place first tile
+          where -pos is temporary tile
+        place second tile
+          where -pos is temporary tile
+          random 50%
+      ```
     ],
-    conditions.no,
-    conditions.disjunction.no,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "2", cond: "None", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+        random chance
+      new run
+      for each targets and pos in pattern
+        place first tile
+          where -pos is temporary tile
+        place second tile
+          where -pos is temporary tile
+          random 50%
+      ```
     ],
-    conditions.no,
-    conditions.disjunction.no,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "2", cond: "None", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where condition
+          and enough space
+          and no overlaps
+      new run
+      for each targets and pos in pattern
+        place first tile
+          where -pos is temporary tile
+        place second tile
+          where -pos is temporary tile
+          random 50%
+      ```
     ],
-    conditions.no,
-    conditions.disjunction.single,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "2", cond: "Conjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where condition
+          and enough space
+          and no overlaps
+        random chance
+      new run
+      for each targets and pos in pattern
+        place first tile
+          where -pos is temporary tile
+        place second tile
+          where -pos is temporary tile
+          random 50%
+      ```
     ],
-    conditions.no,
-    conditions.disjunction.single,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "2", cond: "Conjunction", chance: "Any"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.no,
-    conditions.no,
-    conditions.chance.always,
+    conditions(pattern: "Yes", max-target: "2", cond: "Disjunction", chance: "None"),
 
     [
-      - #link(label("approach-layer-fill"))[ Layer Fill ]
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      place eraser
+        where temporary tile
+        random 1 - chance
+      new run
+      for each tile and pos in pattern
+        place tile where -pos is temporary tile
+      ```
     ],
-    conditions.no,
-    conditions.no,
-    conditions.no,
+    conditions(pattern: "Yes", max-target: "2", cond: "Disjunction", chance: "Any"),
+
+    [
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "None", chance: "None"),
+
+    [
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps
+        random chance
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "None", chance: "Any"),
+
+    [
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps and condition
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "Conjunction", chance: "None"),
+
+    [
+      ```pseudo
+      no layer copy
+      place temporary tile
+        where enough space and no overlaps and condition
+        random chance
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "Conjunction", chance: "Any"),
+
+    [
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "Disjunction", chance: "None"),
+
+    [
+      ```pseudo
+      for each conjunction in condition
+        place temporary tile
+          where conjunction
+            and enough space
+      new run
+      place eraser
+        where temporary tile
+          and overlaps
+      new run
+      place eraser
+        where temporary tile
+        random 1 - chance
+      new run
+      for each pos and target in pattern
+        place temporary tile +1
+          where -pos is temporary tile
+        for each tile and chance in target
+          place tile
+            where temporary tile +1
+            random chance
+          new run
+      ```
+    ],
+    conditions(pattern: "Yes", max-target: "Any", cond: "Disjunction", chance: "Any"),
   )
 
   pagebreak()
 }
-
 
 
 == Writing of the Fill Command
